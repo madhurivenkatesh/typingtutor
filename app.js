@@ -33,7 +33,7 @@ const paraObj = () => story().paragraphs[pi];
 const target  = () => paraObj().text;
 
 // ── Boot: load lessons.json ─────────────────────────────────────
-fetch('lessons.json')
+fetch('./lessons.json')
   .then(r => {
     if (!r.ok) throw new Error('Could not load lessons.json');
     return r.json();
