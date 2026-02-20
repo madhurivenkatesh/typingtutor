@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StoryType — Typing Adventure for Kids!</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="logo">Story<span>Type</span> 🌟</div>
+  <div class="story-tabs" id="storyTabs"></div>
+  <div class="para-indicator" id="paraIndicator"></div>
+</header>
+
+<main>
+
+  <!-- ── Story banner (image + title) ── -->
+  <div class="story-banner" id="storyBanner">
+    <img class="banner-img" id="bannerImg" src="" alt="">
+    <div class="banner-emoji" id="bannerEmoji">🏠</div>
+    <div class="para-badge"  id="paraBadge">Part 1 of 4</div>
+    <div class="banner-overlay">
+      <div class="banner-title" id="bannerTitle">Loading…</div>
+      <div class="banner-sub"   id="bannerSub"></div>
+    </div>
+  </div>
+
+  <!-- ── Typing text display ── -->
+  <div class="story-box" id="storyDisplay"></div>
+
+  <!-- ── Alert bar ── -->
+  <div class="alert-bar" id="alertBar"></div>
+
+  <!-- ── Input box (shows live typed sentence above the field) ── -->
+  <div class="input-area">
+    <div class="typed-display" id="typedDisplay"></div>
+    <div class="input-row">
+      <input type="text" id="typeInput"
+        placeholder="Start typing here…"
+        autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <button class="reset-btn" onclick="resetParagraph()" title="Restart paragraph">🔄</button>
+    </div>
+  </div>
+
+  <!-- ── Stats ── -->
+  <div class="stats-bar">
+    <div class="stat-pill"><span class="label">WPM</span><span class="val" id="wpmStat">0</span></div>
+    <div class="stat-pill"><span class="label">Accuracy</span><span class="val" id="accStat">100%</span></div>
+    <div class="stat-pill"><span class="label">Errors</span><span class="val" id="errStat">0</span></div>
+    <div class="stat-pill"><span class="label">Time</span><span class="val" id="timeStat">0s</span></div>
+  </div>
+
+  <!-- ── Hands panel ── -->
+  <div class="hands-section">
+    <div class="hands-left">
+      <div class="hands-title">👀 Use this finger!</div>
+      <div class="key-hint" id="keyHint">—</div>
+      <div class="stretch-hint" id="stretchHint">stretch!</div>
+    </div>
+    <div class="hands-container" id="handsContainer">
+      <!-- Left hand -->
+      <div class="hand-wrap">
+        <span class="hand-label">Left Hand</span>
+        <svg class="hand" viewBox="0 0 130 165">
+          <ellipse cx="65" cy="122" rx="46" ry="36" fill="#FDDCB5" stroke="#E8B98A" stroke-width="2"/>
+          <rect id="L5" class="finger" x="13" y="58" width="18" height="54" rx="9" fill="#FDDCB5" stroke="#E8B98A" stroke-width="2"/>
+          <rect id="L4" class="finger" x="35" y="42" width="18" height="68" rx="9" fill="#FDDCB5" stroke="#E8B98A" stroke-width="2"/>
+          <rect id="L3" class="finger" x="57" y="34" width="18" height="74" rx="9" fill="#FDDCB5" stroke="#E8B98A" stroke-width="2"/>
+          <rect id="L2" class="finger" x="79" y="41" width="18" height="67" rx="9" fill="#FDDCB5" stroke="#E8B98A" stroke-width="2"/>
+          <ellipse id="LT" class="finger thumb" cx="108" cy="116" rx="14" ry="22" fill="#FDDCB5" stroke="#E8B98A" stroke-width="2" transform="rotate(-22 108 116)"/>
+        </svg>
+      </div>
+      <!-- Right hand (mirrored with CSS) -->
+      <div class="hand-wrap">
+        <span class="hand-label">Right Hand</span>
+        <svg class="hand" viewBox="0 0 130 165" style="transform:scaleX(-1)">
+          <ellipse cx="65" cy="122" rx="46" ry="36" fill="#FDDCB5" stroke="#E8B98A" stroke-width="2"/>
+          <rect id="R5" class="finger" x="13" y="58" width="18" height="54" rx="9" fill="#FDDCB5" stroke="#E8B98A" stroke-width="2"/>
+          <rect id="R4" class="finger" x="35" y="42" width="18" height="68" rx="9" fill="#FDDCB5" stroke="#E8B98A" stroke-width="2"/>
+          <rect id="R3" class="finger" x="57" y="34" width="18" height="74" rx="9" fill="#FDDCB5" stroke="#E8B98A" stroke-width="2"/>
+          <rect id="R2" class="finger" x="79" y="41" width="18" height="67" rx="9" fill="#FDDCB5" stroke="#E8B98A" stroke-width="2"/>
+          <ellipse id="RT" class="finger thumb" cx="108" cy="116" rx="14" ry="22" fill="#FDDCB5" stroke="#E8B98A" stroke-width="2" transform="rotate(-22 108 116)"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ══ Home-row intro overlay ══ -->
+<div id="introOverlay">
+  <div class="intro-card">
+    <div class="intro-emoji">🖐️</div>
+    <div class="intro-title">Home Row Time!</div>
+    <div class="intro-sub">
+      Before you start, rest your fingers on these keys.<br>
+      <strong>Left hand: A S D F</strong> &nbsp;·&nbsp; <strong>Right hand: J K L M</strong><br>
+      Keep them there — your fingers will reach out from these spots!
+    </div>
+    <div class="homerow-visual">
+      <div class="hr-group">
+        <div class="hr-key has-dot"><span>A</span><span class="finger-dot"></span></div>
+        <div class="hr-key has-dot"><span>S</span><span class="finger-dot"></span></div>
+        <div class="hr-key has-dot"><span>D</span><span class="finger-dot"></span></div>
+        <div class="hr-key has-dot"><span>F</span><span class="finger-dot"></span></div>
+      </div>
+      <div class="hr-spacer"></div>
+      <div class="hr-group">
+        <div class="hr-key has-dot"><span>J</span><span class="finger-dot"></span></div>
+        <div class="hr-key has-dot"><span>K</span><span class="finger-dot"></span></div>
+        <div class="hr-key has-dot"><span>L</span><span class="finger-dot"></span></div>
+        <div class="hr-key has-dot"><span>M</span><span class="finger-dot"></span></div>
+      </div>
+    </div>
+    <div class="intro-fingers">
+      <div class="intro-hand">
+        <span class="intro-hand-label">Left Hand</span>
+        <svg width="100" height="120" viewBox="0 0 130 165">
+          <ellipse cx="65" cy="122" rx="46" ry="36" fill="#FDDCB5" stroke="#E8B98A" stroke-width="2"/>
+          <rect x="13" y="58" width="18" height="54" rx="9" fill="#A8D8FF" stroke="#3B82F6" stroke-width="2"/>
+          <rect x="35" y="42" width="18" height="68" rx="9" fill="#A8D8FF" stroke="#3B82F6" stroke-width="2"/>
+          <rect x="57" y="34" width="18" height="74" rx="9" fill="#A8D8FF" stroke="#3B82F6" stroke-width="2"/>
+          <rect x="79" y="41" width="18" height="67" rx="9" fill="#A8D8FF" stroke="#3B82F6" stroke-width="2"/>
+          <ellipse cx="108" cy="116" rx="14" ry="22" fill="#FDDCB5" stroke="#E8B98A" stroke-width="2" transform="rotate(-22 108 116)"/>
+        </svg>
+      </div>
+      <div class="intro-hand">
+        <span class="intro-hand-label">Right Hand</span>
+        <svg width="100" height="120" viewBox="0 0 130 165" style="transform:scaleX(-1)">
+          <ellipse cx="65" cy="122" rx="46" ry="36" fill="#FDDCB5" stroke="#E8B98A" stroke-width="2"/>
+          <rect x="13" y="58" width="18" height="54" rx="9" fill="#A8D8FF" stroke="#3B82F6" stroke-width="2"/>
+          <rect x="35" y="42" width="18" height="68" rx="9" fill="#A8D8FF" stroke="#3B82F6" stroke-width="2"/>
+          <rect x="57" y="34" width="18" height="74" rx="9" fill="#A8D8FF" stroke="#3B82F6" stroke-width="2"/>
+          <rect x="79" y="41" width="18" height="67" rx="9" fill="#A8D8FF" stroke="#3B82F6" stroke-width="2"/>
+          <ellipse cx="108" cy="116" rx="14" ry="22" fill="#FDDCB5" stroke="#E8B98A" stroke-width="2" transform="rotate(-22 108 116)"/>
+        </svg>
+      </div>
+    </div>
+    <button class="btn-start" onclick="dismissIntro()">I'm ready! Let's go! 🚀</button>
+  </div>
+</div>
+
+<!-- ══ Score overlay ══ -->
+<div id="scoreOverlay">
+  <div class="score-card">
+    <div class="score-emoji" id="scoreEmoji">🎉</div>
+    <div class="score-title" id="scoreTitle">Amazing!</div>
+    <div class="score-sub"   id="scoreSub">Paragraph complete!</div>
+    <div class="stars-display" id="scoreStars">⭐⭐⭐</div>
+    <div class="score-stats">
+      <div class="score-stat"><div class="big" id="finalWPM">0</div><div class="sm">Words / Min</div></div>
+      <div class="score-stat"><div class="big" id="finalAcc">0%</div><div class="sm">Accuracy</div></div>
+      <div class="score-stat"><div class="big" id="finalErrors">0</div><div class="sm">Errors</div></div>
+      <div class="score-stat"><div class="big" id="finalTime">0s</div><div class="sm">Time</div></div>
+    </div>
+    <button class="btn-next"  id="btnNext" onclick="advanceNext()">Next Part ➡️</button>
+    <button class="btn-retry" onclick="retryParagraph()">Try Again 🔄</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

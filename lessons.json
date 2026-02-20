@@ -1,0 +1,92 @@
+{
+  "_instructions": {
+    "HOW TO ADD A LESSON": [
+      "1. Copy one of the story blocks below and paste it at the end of the 'stories' array (before the last ]).",
+      "2. Give it a new title, subtitle, icon (any emoji), and color (any hex color like #FF6B6B).",
+      "3. Set 'homeRow' to true if the lesson uses only A S D F J K L M keys — this shows the finger placement intro screen.",
+      "4. Set 'homeRow' to false for all other lessons.",
+      "5. Add your paragraphs inside the 'paragraphs' array.",
+      "6. For each paragraph, 'text' is what the child types.",
+      "7. 'stretch' is optional. Add entries for keys that require finger stretching.",
+      "   Format:  'key': { 'fromId': 'finger-id', 'label': 'Description shown to child' }",
+      "   Finger IDs: L2=left-index  L3=left-middle  L4=left-ring  L5=left-pinky",
+      "               R2=right-index R3=right-middle  R4=right-ring  R5=right-pinky",
+      "8. 'image' is optional. Paste a direct image URL (e.g. from Unsplash) to show a photo in the banner.",
+      "9. Save the file. Refresh the browser. Your lesson appears automatically!"
+    ],
+    "EXAMPLE STRETCH ENTRY": {
+      "t": { "fromId": "L2", "label": "F → T  (left index reaches up!)" },
+      "r": { "fromId": "L2", "label": "F → R  (left index stretches up!)" }
+    }
+  },
+
+  "stories": [
+
+    {
+      "title": "Jak and Sal",
+      "subtitle": "Home Row Keys: A S D F   J K L M",
+      "icon": "🏠",
+      "image": "",
+      "color": "#3B82F6",
+      "homeRow": true,
+      "paragraphs": [
+        {
+          "text": "a sad lad asks a lass",
+          "stretch": {}
+        },
+        {
+          "text": "a flask of jam falls",
+          "stretch": {}
+        },
+        {
+          "text": "jak and sal ask dad",
+          "stretch": {}
+        },
+        {
+          "text": "sal had a small flask. jak drank all of it. dad was glad.",
+          "stretch": {}
+        }
+      ]
+    },
+
+    {
+      "title": "The Magic Garden",
+      "subtitle": "Stretch your fingers to new keys!",
+      "icon": "🌺",
+      "image": "",
+      "color": "#A855F7",
+      "homeRow": false,
+      "paragraphs": [
+        {
+          "text": "In the magic garden, flowers speak.",
+          "stretch": {
+            "r": { "fromId": "L2", "label": "F → R  (left index stretches up!)" },
+            "e": { "fromId": "L3", "label": "D → E  (left middle stretches up!)" }
+          }
+        },
+        {
+          "text": "The roses sing a tune all week.",
+          "stretch": {
+            "t": { "fromId": "L2", "label": "F → T  (left index reaches up!)" },
+            "w": { "fromId": "L4", "label": "S → W  (left ring stretches up!)" }
+          }
+        },
+        {
+          "text": "The daisies clap and spin around.",
+          "stretch": {
+            "c": { "fromId": "L3", "label": "D → C  (left middle reaches down!)" },
+            "n": { "fromId": "R2", "label": "J → N  (right index reaches down!)" }
+          }
+        },
+        {
+          "text": "Little Mia laughed and danced along.",
+          "stretch": {
+            "i": { "fromId": "R3", "label": "K → I  (right middle reaches up!)" },
+            "g": { "fromId": "L2", "label": "F → G  (left index slides right!)" }
+          }
+        }
+      ]
+    }
+
+  ]
+}
