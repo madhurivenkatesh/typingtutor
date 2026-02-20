@@ -31,7 +31,7 @@
       "homeRow": true,
       "paragraphs": [
         {
-          "text": "a sad lad asks a lass",
+          "text": "a sad lass asks glad lass",
           "stretch": {}
         },
         {
@@ -50,7 +50,7 @@
     },
 
     {
-      "title": "The Magic Garden",
+      "title": "Ambarish and Sudarshan Chakra",
       "subtitle": "Stretch your fingers to new keys!",
       "icon": "🌺",
       "image": "",
@@ -58,7 +58,7 @@
       "homeRow": false,
       "paragraphs": [
         {
-          "text": "In the magic garden, flowers speak.",
+          "text": "Ambarish was the son of Nabhaga. Ambarish was a great devotee of Vishnu.",
           "stretch": {
             "r": { "fromId": "L2", "label": "F → R  (left index stretches up!)" },
             "e": { "fromId": "L3", "label": "D → E  (left middle stretches up!)" }
