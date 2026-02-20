@@ -69,10 +69,10 @@ main {
   display: flex; flex-direction: column; gap: 15px;
 }
 
-/* ── Story Banner ── */
+/* ── Story Banner — height increased 10% from 280px → 308px ── */
 .story-banner {
   border-radius: 24px; overflow: hidden; box-shadow: var(--shadow);
-  position: relative; height: 280px;
+  position: relative; height: 308px;
   background: linear-gradient(135deg, #C9E8FF 0%, #E0F7FA 100%);
   display: flex; align-items: flex-end;
   border-left: 7px solid var(--sky);
@@ -84,7 +84,7 @@ main {
 .banner-emoji {
   position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center;
-  font-size: 9rem; opacity: 0.22; user-select: none;
+  font-size: 10rem; opacity: 0.22; user-select: none;
 }
 .banner-overlay {
   position: relative; z-index: 2; width: 100%;
@@ -104,12 +104,36 @@ main {
   padding: 5px 13px; border-radius: 20px; letter-spacing: 0.04em;
 }
 
-/* ── Story text ── */
+/* ── Story box — holds multiple lines ── */
 .story-box {
   background: var(--card); border-radius: 20px; padding: 24px 28px;
-  box-shadow: var(--shadow); line-height: 2.5; font-size: 1.22rem;
-  font-weight: 700; letter-spacing: 0.015em; min-height: 80px;
+  box-shadow: var(--shadow); font-size: 1.22rem;
+  font-weight: 700; letter-spacing: 0.015em;
 }
+
+/* Individual story lines */
+.story-line {
+  line-height: 2.4;
+  padding: 2px 0;
+}
+
+/* Completed line — solid green */
+.story-line.line-done {
+  color: var(--correct);
+  opacity: 0.75;
+}
+
+/* Active line — normal dark text, chars coloured individually */
+.story-line.line-active {
+  color: var(--text);
+}
+
+/* Future lines — greyed out */
+.story-line.line-pending {
+  color: var(--pending);
+}
+
+/* Character-level styles (within active line) */
 .char { display: inline; border-radius: 4px; transition: background 0.08s; }
 .char.correct { color: var(--correct); }
 .char.wrong   { color: var(--wrong); background: #FFE0E0; }
@@ -320,7 +344,7 @@ svg.hand { width: 120px; height: 148px; overflow: visible; }
 .btn-retry:hover { background: #FFF0F0; }
 
 @media (max-width: 600px) {
-  .story-banner  { height: 200px; }
+  .story-banner  { height: 220px; }
   .banner-title  { font-size: 1.5rem; }
   svg.hand       { width: 96px; height: 118px; }
   .score-card    { padding: 28px 18px; }
