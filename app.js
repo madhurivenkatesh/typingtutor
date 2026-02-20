@@ -1,9 +1,9 @@
 // ================================================================
 // StoryType — app.js
-// Loads lessons from lessons.json and runs the typing tutor.
+// Loads lessons from lessons.json
 // ================================================================
 
-// ── Finger map: character → { h: hand, f: finger number } ──────
+// ── Finger map ──────────────────────────────────────────────────
 const FMAP = {
   'q':{h:'L',f:'5'},'a':{h:'L',f:'5'},'z':{h:'L',f:'5'},
   'w':{h:'L',f:'4'},'s':{h:'L',f:'4'},'x':{h:'L',f:'4'},
@@ -19,40 +19,85 @@ const FMAP = {
   "'":{h:'R',f:'5'},'?':{h:'R',f:'5'},'!':{h:'L',f:'5'}
 };
 
-const HOME_FINGERS = ['L5','L4','L3','L2','R2','R3','R4','R5'];
+// ── Auto stretch map — every non-home-row key ───────────────────
+// Lesson-defined stretches in lessons.json take priority over these.
+const AUTO_STRETCH = {
+  // Left hand — upper row
+  'q':{ fromId:'L5', label:'A → Q  (left pinky stretches up!)' },
+  'w':{ fromId:'L4', label:'S → W  (left ring stretches up!)' },
+  'e':{ fromId:'L3', label:'D → E  (left middle stretches up!)' },
+  'r':{ fromId:'L2', label:'F → R  (left index stretches up!)' },
+  't':{ fromId:'L2', label:'F → T  (left index reaches further up!)' },
+  // Left hand — lower row
+  'z':{ fromId:'L5', label:'A → Z  (left pinky reaches down!)' },
+  'x':{ fromId:'L4', label:'S → X  (left ring reaches down!)' },
+  'c':{ fromId:'L3', label:'D → C  (left middle reaches down!)' },
+  'v':{ fromId:'L2', label:'F → V  (left index reaches down!)' },
+  'b':{ fromId:'L2', label:'F → B  (left index stretches down-right!)' },
+  // Right hand — upper row
+  'y':{ fromId:'R2', label:'J → Y  (right index reaches further up!)' },
+  'u':{ fromId:'R2', label:'J → U  (right index stretches up!)' },
+  'i':{ fromId:'R3', label:'K → I  (right middle stretches up!)' },
+  'o':{ fromId:'R4', label:'L → O  (right ring stretches up!)' },
+  'p':{ fromId:'R5', label:'; → P  (right pinky stretches up!)' },
+  // Right hand — lower row
+  'n':{ fromId:'R2', label:'J → N  (right index reaches down!)' },
+  'm':{ fromId:'R2', label:'J → M  (right index stretches down-right!)' },
+  ',':{ fromId:'R3', label:'K → ,  (right middle reaches down!)' },
+  '.':{ fromId:'R4', label:'L → .  (right ring reaches down!)' },
+  '/':{ fromId:'R5', label:'; → /  (right pinky reaches down!)' },
+  // Sideways
+  'g':{ fromId:'L2', label:'F → G  (left index slides right!)' },
+  'h':{ fromId:'R2', label:'J → H  (right index slides left!)' }
+};
 
-// ── State ───────────────────────────────────────────────────────
-let STORIES = [];
-let si = 0, pi = 0, typed = 0, errors = 0, totalTyped = 0;
-let startTime = null, timerInt = null, finished = false;
-let scores = [];
-let typedSoFar = ''; // full sentence typed so far this paragraph
+const HOME_FINGERS     = ['L5','L4','L3','L2','R2','R3','R4','R5'];
+const LINES_PER_SCREEN = 3;
 
-const story   = () => STORIES[si];
-const paraObj = () => story().paragraphs[pi];
-const target  = () => paraObj().text;
+// ── State ────────────────────────────────────────────────────────
+let STORIES    = [];
+let si         = 0;
+let groupIdx   = 0;
+let lineIdx    = 0;
+let typed      = 0;
+let errors     = 0;
+let totalTyped = 0;
+let startTime  = null, timerInt = null, finished = false;
+let scores     = [];
+let typedSoFar = '';
 
-// ── Boot: load lessons.json ─────────────────────────────────────
+const story = () => STORIES[si];
+
+function getGroup(gi) {
+  const paras = story().paragraphs;
+  return paras.slice(gi * LINES_PER_SCREEN, gi * LINES_PER_SCREEN + LINES_PER_SCREEN);
+}
+function totalGroups()   { return Math.ceil(story().paragraphs.length / LINES_PER_SCREEN); }
+function globalParaIdx() { return groupIdx * LINES_PER_SCREEN + lineIdx; }
+function currentLine()   { return getGroup(groupIdx)[lineIdx]; }
+function target()        { return currentLine().text; }
+
+// ── Boot: fetch lessons.json ─────────────────────────────────────
 fetch('./lessons.json')
   .then(r => {
-    if (!r.ok) throw new Error('Could not load lessons.json');
+    if (!r.ok) throw new Error('Could not load lessons.json — status: ' + r.status);
     return r.json();
   })
   .then(data => {
     STORIES = data.stories;
     scores  = STORIES.map(s => new Array(s.paragraphs.length).fill(null));
-    loadStory(0, 0);
+    loadStory(0, 0, 0);
   })
   .catch(err => {
     document.querySelector('main').innerHTML =
-      `<div style="padding:40px;text-align:center;color:#FF6B6B;font-weight:800;font-size:1.1rem;">
-        ⚠️ Could not load lessons.json.<br>
-        <small style="color:#999;font-weight:600;">Make sure you're running this from a local server or GitHub Pages, not by opening the HTML file directly.</small>
-       </div>`;
+      '<div style="padding:40px;text-align:center;color:#FF6B6B;font-weight:800;font-size:1.1rem;">' +
+      '⚠️ Could not load lessons.json.<br>' +
+      '<small style="color:#999;font-weight:600;">Make sure you are running from a server (not opening the file directly).</small>' +
+      '</div>';
     console.error(err);
   });
 
-// ── Story tabs ──────────────────────────────────────────────────
+// ── Tabs ──────────────────────────────────────────────────────────
 function buildTabs() {
   const wrap = document.getElementById('storyTabs');
   wrap.innerHTML = '';
@@ -60,28 +105,30 @@ function buildTabs() {
     const b = document.createElement('button');
     b.className = 'story-tab' + (i === si ? ' active' : '');
     b.textContent = s.icon + ' ' + s.title;
-    b.onclick = () => loadStory(i, 0);
+    b.onclick = () => loadStory(i, 0, 0);
     wrap.appendChild(b);
   });
 }
 
-// ── Paragraph dots ──────────────────────────────────────────────
+// ── Dots ──────────────────────────────────────────────────────────
 function buildDots() {
   const wrap = document.getElementById('paraIndicator');
   wrap.innerHTML = '';
-  story().paragraphs.forEach((_, i) => {
+  for (let g = 0; g < totalGroups(); g++) {
     const d = document.createElement('div');
-    d.className = 'para-dot' + (i === pi ? ' current' : scores[si][i] !== null ? ' done' : '');
+    const groupDone = getGroup(g).every((_, li) => scores[si][g * LINES_PER_SCREEN + li] !== null);
+    d.className = 'para-dot' + (g === groupIdx ? ' current' : groupDone ? ' done' : '');
     wrap.appendChild(d);
-  });
+  }
 }
 
-// ── Banner ──────────────────────────────────────────────────────
+// ── Banner ────────────────────────────────────────────────────────
 function updateBanner() {
-  const s = story();
+  const s  = story();
+  const tg = totalGroups();
   document.getElementById('bannerTitle').textContent = s.title;
-  document.getElementById('bannerSub').textContent   = s.subtitle + ' · Part ' + (pi + 1) + ' of ' + s.paragraphs.length;
-  document.getElementById('paraBadge').textContent   = 'Part ' + (pi + 1) + ' of ' + s.paragraphs.length;
+  document.getElementById('bannerSub').textContent   = s.subtitle + ' · Part ' + (groupIdx + 1) + ' of ' + tg;
+  document.getElementById('paraBadge').textContent   = 'Part ' + (groupIdx + 1) + ' of ' + tg;
   document.getElementById('bannerEmoji').textContent = s.icon;
   document.getElementById('storyBanner').style.borderLeftColor = s.color;
   const img = document.getElementById('bannerImg');
@@ -94,22 +141,40 @@ function updateBanner() {
   }
 }
 
-// ── Build character spans ───────────────────────────────────────
+// ── Build 3-line display ──────────────────────────────────────────
 function buildText() {
-  const t   = target();
-  const box = document.getElementById('storyDisplay');
+  const box   = document.getElementById('storyDisplay');
+  const group = getGroup(groupIdx);
   box.innerHTML = '';
-  for (let i = 0; i < t.length; i++) {
-    const sp = document.createElement('span');
-    sp.id        = 'c' + i;
-    sp.className = 'char ' + (i === 0 ? 'current' : 'pending');
-    sp.textContent = t[i] === ' ' ? '\u00A0' : t[i];
-    box.appendChild(sp);
-  }
+  group.forEach((para, li) => {
+    const lineDiv = document.createElement('div');
+    lineDiv.className = 'story-line' +
+      (li < lineIdx ? ' line-done' : li === lineIdx ? ' line-active' : ' line-pending');
+    lineDiv.id = 'line' + li;
+    if (li < lineIdx) {
+      lineDiv.textContent = para.text;
+    } else if (li === lineIdx) {
+      for (let i = 0; i < para.text.length; i++) {
+        const sp = document.createElement('span');
+        sp.id = 'c' + i;
+        sp.className = 'char ' + (i === 0 ? 'current' : 'pending');
+        sp.textContent = para.text[i] === ' ' ? '\u00A0' : para.text[i];
+        lineDiv.appendChild(sp);
+      }
+    } else {
+      lineDiv.textContent = para.text;
+    }
+    box.appendChild(lineDiv);
+    if (li < group.length - 1) {
+      const gap = document.createElement('div');
+      gap.style.height = '10px';
+      box.appendChild(gap);
+    }
+  });
   updateHint();
 }
 
-// ── Update char colours ─────────────────────────────────────────
+// ── Update active line chars ──────────────────────────────────────
 function updateDisplay() {
   const t = target();
   for (let i = 0; i < t.length; i++) {
@@ -120,33 +185,36 @@ function updateDisplay() {
   updateHint();
 }
 
-// ── Typed sentence display ──────────────────────────────────────
 function updateTypedDisplay() {
-  const el = document.getElementById('typedDisplay');
-  el.textContent = typedSoFar;
+  document.getElementById('typedDisplay').textContent = typedSoFar;
 }
 
-// ── Hint & finger highlight ─────────────────────────────────────
+// ── Stretch: lesson override takes priority, then auto map ────────
+function getStretchInfo(ch) {
+  const key     = ch.toLowerCase();
+  const defined = (currentLine().stretch || {})[key];
+  if (defined) return defined;
+  return AUTO_STRETCH[key] || null;
+}
+
+// ── Hint & finger highlight ───────────────────────────────────────
 function updateHint() {
   const t  = target();
   const ch = t[typed];
   if (ch === undefined) return;
-
   const display     = ch === ' ' ? 'SPACE' : ch.toUpperCase();
-  const stretches   = paraObj().stretch || {};
-  const stretchInfo = stretches[ch.toLowerCase()];
+  const stretchInfo = getStretchInfo(ch);
   const hint        = document.getElementById('keyHint');
   const stretchEl   = document.getElementById('stretchHint');
-
   if (stretchInfo) {
-    hint.textContent  = display;
-    hint.className    = 'key-hint stretch';
+    hint.textContent      = display;
+    hint.className        = 'key-hint stretch';
     stretchEl.textContent = stretchInfo.label;
     stretchEl.className   = 'stretch-hint show';
     highlightStretch(stretchInfo);
   } else {
-    hint.textContent  = display;
-    hint.className    = 'key-hint';
+    hint.textContent    = display;
+    hint.className      = 'key-hint';
     stretchEl.className = 'stretch-hint';
     highlightFinger(ch);
   }
@@ -154,9 +222,7 @@ function updateHint() {
 
 function highlightFinger(ch) {
   clearFingers();
-  HOME_FINGERS.forEach(id => {
-    const el = document.getElementById(id); if (el) el.classList.add('home');
-  });
+  HOME_FINGERS.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('home'); });
   const info = FMAP[ch.toLowerCase()];
   if (info) {
     const el = document.getElementById(info.h + info.f);
@@ -164,17 +230,11 @@ function highlightFinger(ch) {
   }
 }
 
-function highlightStretch(stretchInfo) {
+function highlightStretch(info) {
   clearFingers();
-  HOME_FINGERS.forEach(id => {
-    const el = document.getElementById(id); if (el) el.classList.add('home');
-  });
-  const srcEl = document.getElementById(stretchInfo.fromId);
-  if (srcEl) {
-    srcEl.classList.remove('home');
-    srcEl.classList.add('stretch-src');
-    srcEl.classList.add('stretch-dst');
-  }
+  HOME_FINGERS.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('home'); });
+  const el = document.getElementById(info.fromId);
+  if (el) { el.classList.remove('home'); el.classList.add('stretch-src'); el.classList.add('stretch-dst'); }
 }
 
 function clearFingers() {
@@ -184,12 +244,11 @@ function clearFingers() {
   });
 }
 
-// ── Home-row intro ──────────────────────────────────────────────
+// ── Home-row intro ────────────────────────────────────────────────
 function showIntro() {
   document.getElementById('introOverlay').classList.add('show');
   document.getElementById('typeInput').disabled = true;
 }
-
 function dismissIntro() {
   document.getElementById('introOverlay').classList.remove('show');
   document.getElementById('typeInput').disabled = false;
@@ -197,7 +256,7 @@ function dismissIntro() {
 }
 window.dismissIntro = dismissIntro;
 
-// ── Input handler ───────────────────────────────────────────────
+// ── Input handler ─────────────────────────────────────────────────
 document.getElementById('typeInput').addEventListener('input', function () {
   if (finished) { this.value = ''; return; }
   const t  = target();
@@ -208,8 +267,7 @@ document.getElementById('typeInput').addEventListener('input', function () {
   if (!startTime) {
     startTime = Date.now();
     timerInt  = setInterval(() => {
-      document.getElementById('timeStat').textContent =
-        Math.round((Date.now() - startTime) / 1000) + 's';
+      document.getElementById('timeStat').textContent = Math.round((Date.now() - startTime) / 1000) + 's';
       updateStats();
     }, 500);
   }
@@ -221,9 +279,22 @@ document.getElementById('typeInput').addEventListener('input', function () {
     updateDisplay();
     updateTypedDisplay();
     if (typed === t.length) {
-      clearInterval(timerInt);
-      updateStats();
-      showScore();
+      const acc = totalTyped > 0 ? Math.round((totalTyped - errors) / totalTyped * 100) : 100;
+      scores[si][globalParaIdx()] = acc;
+      const group = getGroup(groupIdx);
+      if (lineIdx < group.length - 1) {
+        // Move to next line in same group
+        lineIdx++;
+        typed = 0; typedSoFar = '';
+        document.getElementById('typedDisplay').textContent = '';
+        buildText();
+        document.getElementById('typeInput').focus();
+      } else {
+        // All lines done — show score
+        clearInterval(timerInt);
+        updateStats();
+        showScore();
+      }
     }
   } else {
     errors++;
@@ -249,59 +320,52 @@ function updateStats() {
   document.getElementById('accStat').textContent = acc + '%';
 }
 
-// ── Alert ───────────────────────────────────────────────────────
+// ── Alert ─────────────────────────────────────────────────────────
 let alertTimer;
 function showAlert(msg, type) {
   const bar = document.getElementById('alertBar');
-  bar.textContent = msg;
-  bar.className   = 'alert-bar show ' + type;
+  bar.textContent = msg; bar.className = 'alert-bar show ' + type;
   clearTimeout(alertTimer);
   alertTimer = setTimeout(() => { bar.className = 'alert-bar'; }, 2100);
 }
 
-// ── Score screen ────────────────────────────────────────────────
+// ── Score screen ──────────────────────────────────────────────────
 function showScore() {
   finished = true;
-  const elapsed = startTime ? Math.round((Date.now() - startTime) / 1000) : 0;
-  const wpm     = elapsed > 0 ? Math.round((typed / 5) / elapsed * 60) : 0;
-  const acc     = totalTyped > 0 ? Math.round((totalTyped - errors) / totalTyped * 100) : 100;
-  scores[si][pi] = acc;
-
-  const stars = acc >= 90 ? '⭐⭐⭐' : acc >= 70 ? '⭐⭐' : '⭐';
-  const emoji = acc >= 90 ? '🎉'    : acc >= 70 ? '😊'   : '💪';
-  const title = acc >= 90 ? 'Superstar!' : acc >= 70 ? 'Great job!' : 'Keep going!';
-  const s          = story();
-  const isLastPara  = pi === s.paragraphs.length - 1;
+  const elapsed     = startTime ? Math.round((Date.now() - startTime) / 1000) : 0;
+  const wpm         = elapsed > 0 ? Math.round((typed / 5) / elapsed * 60) : 0;
+  const acc         = totalTyped > 0 ? Math.round((totalTyped - errors) / totalTyped * 100) : 100;
+  const stars       = acc >= 90 ? '⭐⭐⭐' : acc >= 70 ? '⭐⭐' : '⭐';
+  const emoji       = acc >= 90 ? '🎉' : acc >= 70 ? '😊' : '💪';
+  const title       = acc >= 90 ? 'Superstar!' : acc >= 70 ? 'Great job!' : 'Keep going!';
+  const s           = story();
+  const isLastGroup = groupIdx === totalGroups() - 1;
   const isLastStory = si === STORIES.length - 1;
 
-  document.getElementById('scoreEmoji').textContent   = emoji;
-  document.getElementById('scoreTitle').textContent   = title;
-  document.getElementById('scoreSub').textContent     = s.title + ' · Part ' + (pi + 1) + ' done!';
-  document.getElementById('scoreStars').textContent   = stars;
-  document.getElementById('finalWPM').textContent     = wpm;
-  document.getElementById('finalAcc').textContent     = acc + '%';
-  document.getElementById('finalErrors').textContent  = errors;
-  document.getElementById('finalTime').textContent    = elapsed + 's';
-
-  const btnNext = document.getElementById('btnNext');
-  btnNext.textContent = (isLastPara && isLastStory) ? '🏆 All Done!'
-                      : isLastPara ? '📖 Next Story'
-                      : 'Next Part ➡️';
+  document.getElementById('scoreEmoji').textContent  = emoji;
+  document.getElementById('scoreTitle').textContent  = title;
+  document.getElementById('scoreSub').textContent    = s.title + ' · Part ' + (groupIdx + 1) + ' done!';
+  document.getElementById('scoreStars').textContent  = stars;
+  document.getElementById('finalWPM').textContent    = wpm;
+  document.getElementById('finalAcc').textContent    = acc + '%';
+  document.getElementById('finalErrors').textContent = errors;
+  document.getElementById('finalTime').textContent   = elapsed + 's';
+  document.getElementById('btnNext').textContent     =
+    (isLastGroup && isLastStory) ? '🏆 All Done!' : isLastGroup ? '📖 Next Story' : 'Next Part ➡️';
 
   document.getElementById('scoreOverlay').classList.add('show');
   buildDots();
 }
 
-// ── Navigation ──────────────────────────────────────────────────
+// ── Navigation ────────────────────────────────────────────────────
 function advanceNext() {
   document.getElementById('scoreOverlay').classList.remove('show');
-  const s = story();
-  if (pi < s.paragraphs.length - 1) {
-    pi++;
+  if (groupIdx < totalGroups() - 1) {
+    groupIdx++;
     resetState(); buildDots(); updateBanner(); buildText();
     document.getElementById('typeInput').focus();
   } else if (si < STORIES.length - 1) {
-    loadStory(si + 1, 0);
+    loadStory(si + 1, 0, 0);
   } else {
     showAlert('🎓 You finished all stories! You are a typing superstar!', 'success');
   }
@@ -313,23 +377,23 @@ function retryParagraph() {
 }
 
 function resetParagraph() {
+  lineIdx = 0;
   resetState(); buildDots(); buildText();
   document.getElementById('typeInput').focus();
 }
 
-function loadStory(newSi, newPi) {
-  si = newSi; pi = newPi;
+function loadStory(newSi, newGroup, newLine) {
+  si = newSi; groupIdx = newGroup; lineIdx = newLine;
   resetState(); buildTabs(); buildDots(); updateBanner(); buildText();
   if (story().homeRow) showIntro();
   else document.getElementById('typeInput').focus();
 }
 
 function resetState() {
-  typed = 0; errors = 0; totalTyped = 0;
-  typedSoFar = '';
-  startTime  = null; finished = false;
+  typed = 0; errors = 0; totalTyped = 0; typedSoFar = '';
+  startTime = null; finished = false;
   clearInterval(timerInt);
-  document.getElementById('typeInput').value   = '';
+  document.getElementById('typeInput').value    = '';
   document.getElementById('typeInput').disabled = false;
   document.getElementById('typedDisplay').textContent = '';
   document.getElementById('alertBar').className = 'alert-bar';
@@ -339,12 +403,9 @@ function resetState() {
   document.getElementById('timeStat').textContent = '0s';
   document.getElementById('scoreOverlay').classList.remove('show');
   clearFingers();
-  HOME_FINGERS.forEach(id => {
-    const el = document.getElementById(id); if (el) el.classList.add('home');
-  });
+  HOME_FINGERS.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('home'); });
 }
 
-// Expose to HTML onclick attributes
 window.advanceNext    = advanceNext;
 window.retryParagraph = retryParagraph;
 window.resetParagraph = resetParagraph;
